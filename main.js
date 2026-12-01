@@ -89,10 +89,8 @@
 
   // ---------- l'apertura si sfoca mentre arriva «The start» ----------
   // dipende solo da quanto si è scorso: in cima la foto è sempre nitida, anche su iPhone
-  const heroStage = $(".hero__stage"), figBlur = $(".hero__figure--blur");
-  const heroWords = $$(".hero__name");
-  // sul telefono niente sfocatura in tempo reale: compare la copia già sfocata e le scritte sfumano
-  const light3 = matchMedia("(max-width: 820px), (hover: none)").matches;
+  // stessa sfocatura vera su computer e telefono
+  const heroStage = $(".hero__stage");
   let lastBlur = -1, queued = false;
   const paint = () => {
     queued = false;
@@ -100,10 +98,7 @@
     const v = Math.round(p * 100) / 100;
     if (v === lastBlur) return;
     lastBlur = v;
-    if (light3) {
-      figBlur.style.opacity = Math.min(v * 1.6, 1);
-      heroWords.forEach((w) => { if (v) w.style.transition = "none"; w.style.opacity = v ? 1 - v * 0.9 : ""; });
-    } else heroStage.style.filter = v ? `blur(${(v * 16).toFixed(1)}px)` : "";
+    heroStage.style.filter = v ? `blur(${(v * 16).toFixed(1)}px)` : "";
   };
   const blurHero = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
   addEventListener("scroll", blurHero, { passive: true });
@@ -140,7 +135,7 @@
       raf = requestAnimationFrame(step);
     };
     let b = false;
-    ScrollTrigger.create({
+    const pinST = ScrollTrigger.create({
       trigger: ch, start: "top top", end: "+=220%", pin: true, anticipatePin: 1,
       onUpdate: (s) => {
         const p = s.progress, nowB = p >= 0.5;
@@ -153,6 +148,19 @@
         light(textA, p / 0.42);
         light(textB, (p - 0.52) / 0.4);
       },
+    });
+    // finito «Today», mentre la storia sale via si sfoca come l'apertura
+    const chStage = $(".chapter__stage", ch);
+    let lastCh = -1;
+    ScrollTrigger.create({
+      trigger: ch, start: () => pinST.end, end: () => pinST.end + innerHeight * 0.9, invalidateOnRefresh: true,
+      onUpdate: (st) => {
+        const v = Math.round(st.progress * 100) / 100;
+        if (v === lastCh) return;
+        lastCh = v;
+        chStage.style.filter = v ? `blur(${(v * 16).toFixed(1)}px)` : "";
+      },
+      onLeaveBack: () => { lastCh = 0; chStage.style.filter = ""; },
     });
   }
 
