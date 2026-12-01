@@ -185,19 +185,25 @@
   });
 
   // ---------- dopo l'ultima parola il verde dell'icona si allarga e riempie la pagina ----------
-  const flood = $(".flood"), fl = { p: 0 };
+  const flood = $(".flood"), fl = { p: 0 }, root = document.documentElement, footSocial = $(".footer");
   const paintFlood = () => {
     const p = fl.p;
     document.documentElement.style.setProperty("--fp", clamp((p - 0.25) / 0.5, 0, 1).toFixed(3));
     document.body.classList.toggle("is-green", p > 0.92);
-    if (p <= 0) { flood.style.visibility = "hidden"; return; }
+    if (p <= 0) { flood.style.visibility = "hidden"; root.style.setProperty("--ffp", "0"); return; }
     const r0 = icon.getBoundingClientRect();
     const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
     // quanto serve per coprire anche l'angolo più lontano dello schermo
     const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
     const start = r0.width * 0.3;
+    const r = start + (far - start) * p;
     flood.style.visibility = "visible";
-    flood.style.clipPath = `circle(${(start + (far - start) * p).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+    flood.style.clipPath = `circle(${r.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+    // quando il bordo del verde passa sulle icone social, diventano nere subito
+    const fr = footSocial.getBoundingClientRect();
+    const dNear = Math.hypot(Math.max(Math.abs(cx - (fr.left + fr.width / 2)) - fr.width / 2, 0), fr.top - cy);
+    const dFar = Math.hypot(Math.max(Math.abs(cx - fr.left), Math.abs(cx - fr.right)), fr.bottom + 30 - cy);
+    root.style.setProperty("--ffp", clamp((r - dNear) / Math.max(dFar - dNear, 1), 0, 1).toFixed(3));
   };
   // all'impatto l'icona si schiaccia e rimbalza, e dal punto dove tocca esplode il verde
   ctl.set(iconArt, { transformOrigin: "50% 100%" }, 0)
