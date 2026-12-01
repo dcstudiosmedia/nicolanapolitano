@@ -222,9 +222,13 @@
   // mentre si scorre il cerchio resta centrato sull'icona
   gsap.ticker.add(() => { if (fl.p > 0) paintFlood(); });
 
+  // l'ultima schermata (parole, icona e fondo pagina) sta tutta in uno schermo, col blocco centrato
+  const setFh = () => document.documentElement.style.setProperty("--fh", $(".footer").offsetHeight + "px");
+  setFh(); addEventListener("load", setFh);
+
   // si ricalcola solo se cambia la larghezza (girando il telefono), non quando Safari mostra o nasconde la barra
   let lastW = innerWidth;
-  addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; fitAll(); ScrollTrigger.refresh(); });
+  addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; setFh(); fitAll(); ScrollTrigger.refresh(); });
   // il carattere può arrivare dopo: quando cambia l'altezza dei testi si ricalcola dove si ferma la storia
   const relayout = () => { fitAll(); ScrollTrigger.refresh(); };
   if (document.fonts) document.fonts.addEventListener("loadingdone", relayout);
