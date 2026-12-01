@@ -135,6 +135,11 @@ main, .footer { position: relative; z-index: 1; }
 /* un capitolo solo che resta fermo: «The start» si decifra in «Today», cambiano foto e testo */
 .chapter__frame .frame-b { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease), transform 1.4s var(--ease); }
 .chapter.is-b .frame-b { opacity: 1; transform: none; }
+/* la foto chiara sotto sparisce appena quella di Today è arrivata: niente fili chiari sui bordi arrotondati */
+.chapter__frame img:not(.frame-b) { transition: opacity .2s linear; }
+.chapter.is-b .chapter__frame img:not(.frame-b) { opacity: 0; transition: opacity .2s linear .9s; }
+/* Safari a volte non taglia gli angoli mentre la foto si muove: il riquadro taglia da sé */
+.chapter__frame { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); transform: translateZ(0); }
 .chapter__text--b, .chapter.is-b .chapter__text--a { display: none; }
 .chapter.is-b .chapter__text--b { display: block; animation: swap .9s var(--ease); }
 .chapter:not(.is-b) .chapter__text--a.was-b { animation: swap .9s var(--ease); }
