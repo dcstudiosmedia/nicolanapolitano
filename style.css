@@ -104,7 +104,6 @@ main, .footer { position: relative; z-index: 1; }
 .chapter__title {
   margin: 0; font-weight: 500; line-height: .95; letter-spacing: -.04em;
 }
-.chapter__title em { color: var(--mute); }
 
 .chapter { position: relative; }
 /* titolo, foto e testo alla stessa distanza dalla foto */
