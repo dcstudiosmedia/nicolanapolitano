@@ -61,19 +61,6 @@
   });
   fitAll();
 
-  // cursore
-  const cur = $(".cursor");
-  if (matchMedia("(hover: hover)").matches) {
-    let x = -100, y = -100, cx = x, cy = y;
-    addEventListener("mousemove", (e) => { x = e.clientX; y = e.clientY; cur.classList.add("is-on"); });
-    const loop = () => { cx += (x - cx) * 0.2; cy += (y - cy) * 0.2; cur.style.transform = `translate3d(${cx}px,${cy}px,0)`; requestAnimationFrame(loop); };
-    loop();
-    $$("a, button").forEach((a) => {
-      a.addEventListener("mouseenter", () => cur.classList.add("is-link"));
-      a.addEventListener("mouseleave", () => cur.classList.remove("is-link"));
-    });
-  }
-
   // ---------- scorrimento ----------
   gsap.registerPlugin(ScrollTrigger);
   // sul telefono la barra di Safari che appare e sparisce non deve far ricalcolare la pagina
@@ -100,10 +87,10 @@
     return;
   }
 
-  // ---------- l'apertura si sfoca mentre arriva «In four years…» ----------
+  // ---------- l'apertura si sfoca mentre arriva «The start» ----------
   // dipende solo da quanto si è scorso: in cima la foto è sempre nitida, anche su iPhone
   const heroStage = $(".hero__stage"), figBlur = $(".hero__figure--blur");
-  const heroWords = $$(".hero__name, .hero__back");
+  const heroWords = $$(".hero__name");
   // sul telefono niente sfocatura in tempo reale: compare la copia già sfocata e le scritte sfumano
   const light3 = matchMedia("(max-width: 820px), (hover: none)").matches;
   let lastBlur = -1, queued = false;
@@ -172,7 +159,6 @@
 
   // ---------- chiusura ----------
   $$(".closing__line").forEach((l) => ScrollTrigger.create({ trigger: l, start: "top 80%", end: "bottom 50%", onUpdate: (s) => light(l, s.progress) }));
-  gsap.fromTo(".prologue__title", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: ".prologue", start: "top 85%", end: "center 60%", scrub: true } });
 
   // ---------- company: la schermata si ferma e dall'icona escono le tre parole ----------
   const icon = $(".company__icon"), words = $$(".company__words li");
@@ -185,11 +171,56 @@
   // l'icona compare già mentre si arriva, non solo quando la schermata si ferma
   gsap.fromTo(icon, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, ease: "power2.out", scrollTrigger: { trigger: ".company", start: "top 85%", end: "top 30%", scrub: true } });
   ctl.set(icon, { y: () => stepY(0) }, 0);
+  const iconArt = $("svg", icon);
   words.forEach((li, i) => {
-    const at = 0.1 + i * 0.42;
-    ctl.to(icon, { y: () => stepY(i + 1), duration: 0.5, ease: "power3.inOut" }, at)
-      .fromTo($$(".lc", li), { yPercent: 115, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.022, ease: "power3.out" }, at + 0.1);
+    const at = 0.1 + i * 0.42, last = i === words.length - 1;
+    if (!last) ctl.to(icon, { y: () => stepY(i + 1), duration: 0.5, ease: "power3.inOut" }, at);
+    else {
+      // l'ultimo gradino è una caduta: si alza un attimo, poi precipita con la gravità
+      ctl.to(icon, { y: () => stepY(i) - icon.offsetHeight * 0.22, duration: 0.32, ease: "power2.out" }, at)
+        .to(icon, { y: () => stepY(i + 1), duration: 0.42, ease: "power3.in" }, at + 0.32)
+        .addLabel("impact", at + 0.74);
+    }
+    ctl.fromTo($$(".lc", li), { yPercent: 115, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.022, ease: "power3.out" }, at + 0.1);
   });
+
+  // ---------- dopo l'ultima parola il verde dell'icona si allarga e riempie la pagina ----------
+  const flood = $(".flood"), fl = { p: 0 };
+  const paintFlood = () => {
+    const p = fl.p;
+    document.documentElement.style.setProperty("--fp", clamp((p - 0.25) / 0.5, 0, 1).toFixed(3));
+    document.body.classList.toggle("is-green", p > 0.92);
+    if (p <= 0) { flood.style.visibility = "hidden"; return; }
+    const r0 = icon.getBoundingClientRect();
+    const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    // quanto serve per coprire anche l'angolo più lontano dello schermo
+    const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    const start = r0.width * 0.3;
+    flood.style.visibility = "visible";
+    flood.style.clipPath = `circle(${(start + (far - start) * p).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+  };
+  // all'impatto l'icona si schiaccia e rimbalza, e dal punto dove tocca esplode il verde
+  ctl.set(iconArt, { transformOrigin: "50% 100%" }, 0)
+    .to(iconArt, { scaleY: 0.78, scaleX: 1.14, duration: 0.09, ease: "power2.out" }, "impact")
+    .to(iconArt, { scaleY: 1, scaleX: 1, duration: 0.9, ease: "elastic.out(1.1, .35)" }, "impact+=0.09")
+    .call(() => { if (!ctl.reversed()) floodTo(1); }, null, "impact");
+  // il verde segue la direzione: scendendo esplode, appena si risale si richiude nell'icona
+  let floodOn = false;
+  function floodTo(v) {
+    floodOn = v === 1;
+    gsap.to(fl, v ? { p: 1, duration: 1.5, ease: "expo.out", overwrite: true, onUpdate: paintFlood }
+                  : { p: 0, duration: 0.75, ease: "power3.inOut", overwrite: true, onUpdate: paintFlood });
+  }
+  ScrollTrigger.create({
+    trigger: ".company", start: "top bottom", end: "max",
+    onUpdate: (st) => {
+      if (st.direction < 0 && floodOn) floodTo(0);
+      else if (st.direction > 0 && !floodOn && ctl.progress() > 0 && ctl.time() >= ctl.labels.impact && !ctl.reversed()) floodTo(1);
+    },
+    onLeaveBack: () => floodOn && floodTo(0),
+  });
+  // mentre si scorre il cerchio resta centrato sull'icona
+  gsap.ticker.add(() => { if (fl.p > 0) paintFlood(); });
 
   // si ricalcola solo se cambia la larghezza (girando il telefono), non quando Safari mostra o nasconde la barra
   let lastW = innerWidth;
@@ -207,6 +238,4 @@
   };
   ScrollTrigger.addEventListener("scrollStart", pinCheck);
   [300, 1200, 3000].forEach((t) => setTimeout(pinCheck, t));
-  let lastH = 0;
-  new ResizeObserver(([e]) => { const h = Math.round(e.contentRect.height); if (Math.abs(h - lastH) > 2) { lastH = h; ScrollTrigger.refresh(); } }).observe($(".prologue"));
 })();
